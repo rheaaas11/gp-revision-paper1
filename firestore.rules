@@ -1,0 +1,98 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: userId (uid)
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required)
+    //   - displayName: string
+    //   - photoURL: string
+    //   - createdAt: timestamp
+    //
+    // Collection: evidence_bank
+    // Fields:
+    //   - userId: string (required)
+    //   - title: string (required)
+    //   - category: string
+    //   - type: string
+    //   - content: string (required)
+    //   - source: string
+    //   - savedAt: timestamp
+    //
+    // Collection: history
+    // Fields:
+    //   - userId: string (required)
+    //   - tool: string (required)
+    //   - query: string (required)
+    //   - result: string
+    //   - timestamp: timestamp
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    function isNewDocOwner() {
+      return isAuthenticated() && request.auth.uid == request.resource.data.userId;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email']) &&
+             data.uid == request.auth.uid &&
+             isValidEmail(data.email);
+    }
+
+    function isValidEvidence(data) {
+      return data.keys().hasAll(['userId', 'title', 'content']) &&
+             data.userId == request.auth.uid &&
+             data.title is string && data.title.size() < 200 &&
+             data.content is string && data.content.size() < 5000;
+    }
+
+    function isValidHistory(data) {
+      return data.keys().hasAll(['userId', 'tool', 'query']) &&
+             data.userId == request.auth.uid &&
+             data.tool is string &&
+             data.query is string && data.query.size() < 1000;
+    }
+
+    // Rules
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidUser(request.resource.data);
+    }
+
+    match /evidence_bank/{evidenceId} {
+      allow read: if isDocOwner();
+      allow create: if isNewDocOwner() && isValidEvidence(request.resource.data);
+      allow update: if isDocOwner() && isNewDocOwner() && isValidEvidence(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    match /history/{historyId} {
+      allow read: if isDocOwner();
+      allow create: if isNewDocOwner() && isValidHistory(request.resource.data);
+      allow update: if false; // History should be immutable
+      allow delete: if isDocOwner();
+    }
+  }
+}

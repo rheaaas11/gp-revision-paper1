@@ -1,0 +1,59 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Evidence": {
+      "title": "Evidence",
+      "description": "Saved evidence piece",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "type": { "type": "string" },
+        "content": { "type": "string" },
+        "source": { "type": "string" },
+        "savedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "content"]
+    },
+    "HistoryItem": {
+      "title": "HistoryItem",
+      "description": "Search or analysis history item",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "tool": { "type": "string" },
+        "query": { "type": "string" },
+        "result": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "tool", "query"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "evidence_bank/{evidenceId}": {
+      "schema": "Evidence",
+      "description": "Saved evidence pieces"
+    },
+    "history/{historyId}": {
+      "schema": "HistoryItem",
+      "description": "User activity history"
+    }
+  }
+}

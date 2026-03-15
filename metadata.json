@@ -1,0 +1,7 @@
+{
+  "name": "Gp-revision-paper1",
+  "description": "An academic research platform for General Paper students to map global issues, synthesize evidence, and structure arguments.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
